@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Databricks — Zero to Architect</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F2F4F7; --panel:#FFFFFF; --ink:#16232E; --muted:#5B6B7A; --line:#E1E6EC;
+  --flame:#FF3621; --flame-soft:#FFE9E6;
+  --bronze:#B0764A; --silver:#8FA0AF; --gold:#D4A72C; --arch:#3D5A80;
+  --radius:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+.wrap{max-width:1100px;margin:0 auto;padding:28px 20px 80px}
+header{display:flex;gap:24px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.eyebrow{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--flame);font-weight:600}
+h1{font-family:'Space Grotesk',sans-serif;font-size:clamp(26px,4vw,40px);line-height:1.1;font-weight:700}
+h1 .thin{color:var(--muted);font-weight:500}
+.sub{color:var(--muted);font-size:14px;max-width:520px;margin-top:6px}
+.ring-box{margin-left:auto;text-align:center}
+.ring{position:relative;width:104px;height:104px}
+.ring svg{transform:rotate(-90deg)}
+.ring .pct{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif}
+.ring .pct b{font-size:22px}
+.ring .pct span{font-size:10px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.stats{display:flex;gap:10px;margin:18px 0 26px;flex-wrap:wrap}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 16px;font-size:13px;color:var(--muted)}
+.stat b{display:block;font-family:'Space Grotesk',sans-serif;font-size:20px;color:var(--ink)}
+/* medallion track layout */
+.grid{display:grid;grid-template-columns:64px 1fr;gap:0 18px}
+.track{position:relative}
+.track .line{position:absolute;left:31px;top:0;bottom:0;width:2px;background:var(--line)}
+.phase{display:contents}
+.med-cell{position:relative;padding-top:6px}
+.medal{position:relative;z-index:1;width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:11px;color:#fff;letter-spacing:.04em;
+  border:3px solid var(--panel);box-shadow:0 2px 8px rgba(22,35,46,.12);transition:filter .3s}
+.medal.dim{filter:grayscale(.85) opacity(.55)}
+.medal small{font-size:9px;font-weight:600;opacity:.9}
+.med-line{position:absolute;left:31px;top:70px;bottom:-6px;width:2px;background:var(--line)}
+.phase:last-of-type .med-line{display:none}
+.phase-body{padding-bottom:34px}
+.phase-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:8px 0 4px}
+.phase-head h2{font-family:'Space Grotesk',sans-serif;font-size:21px}
+.phase-head .range{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted)}
+.phase-head .pbar{flex:1 1 140px;height:6px;background:var(--line);border-radius:3px;overflow:hidden;min-width:120px}
+.phase-head .pbar i{display:block;height:100%;width:0;border-radius:3px;transition:width .35s}
+.phase-goal{font-size:13px;color:var(--muted);margin-bottom:14px;max-width:640px}
+/* week cards */
+.week{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:10px;overflow:hidden}
+.week.done{border-color:transparent;outline:2px solid var(--flame-soft)}
+.wk-head{display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer;user-select:none}
+.wk-head:hover{background:#FAFBFC}
+.wk-num{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);min-width:44px}
+.wk-title{font-weight:600;font-size:14.5px;flex:1}
+.wk-mini{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted)}
+.wk-chev{color:var(--muted);transition:transform .2s;font-size:12px}
+.week.open .wk-chev{transform:rotate(90deg)}
+.milestone-tag{font-family:'JetBrains Mono',monospace;font-size:10px;background:var(--flame-soft);color:var(--flame);padding:2px 8px;border-radius:99px;font-weight:600}
+.wk-body{display:none;border-top:1px solid var(--line);padding:6px 16px 14px}
+.week.open .wk-body{display:block}
+.task{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13.5px}
+.task:last-child{border-bottom:none}
+.task input{margin-top:3px;accent-color:var(--flame);width:15px;height:15px;flex-shrink:0;cursor:pointer}
+.task label{cursor:pointer;flex:1}
+.task.checked label{color:var(--muted);text-decoration:line-through;text-decoration-color:rgba(91,107,122,.5)}
+.tag{font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.06em;padding:2px 7px;border-radius:4px;font-weight:600;flex-shrink:0;margin-top:2px}
+.tag.learn{background:#E8EEF6;color:#3D5A80}
+.tag.do{background:#EAF5EC;color:#2E7D46}
+.tag.consult{background:#FFF3E0;color:#B26A00}
+.talk{margin-top:10px;background:#FBF8F2;border-left:3px solid var(--gold);border-radius:0 8px 8px 0;padding:9px 12px;font-size:12.5px;color:#5c4d2a}
+.talk b{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;display:block;margin-bottom:2px;color:var(--gold)}
+/* footer toolbar */
+.toolbar{display:flex;gap:8px;margin-top:26px;flex-wrap:wrap;align-items:center}
+.btn{font-family:'Inter',sans-serif;font-size:13px;font-weight:500;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--muted)}
+.btn.danger{color:var(--flame)}
+.note{font-size:11.5px;color:var(--muted)}
+.btn:focus-visible,.task input:focus-visible,.wk-head:focus-visible{outline:2px solid var(--flame);outline-offset:2px}
+@media (max-width:640px){.grid{grid-template-columns:44px 1fr;gap:0 10px}.medal{width:44px;height:44px;font-size:9px}.track .line,.med-line{left:21px}.med-line{top:50px}.ring-box{margin-left:0}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <div class="eyebrow">2 hrs / day · 26 weeks · Free Edition workspace</div>
+    <h1>Databricks <span class="thin">/ Zero → Architect</span></h1>
+    <div class="sub">Daily rhythm: 40 min learn · 60 min hands-on · 20 min consulting layer. A week is done when you can explain it to a CDO in two minutes.</div>
+  </div>
+  <div class="ring-box">
+    <div class="ring">
+      <svg width="104" height="104"><circle cx="52" cy="52" r="45" fill="none" stroke="#E1E6EC" stroke-width="9"/><circle id="ringFg" cx="52" cy="52" r="45" fill="none" stroke="#FF3621" stroke-width="9" stroke-linecap="round" stroke-dasharray="283" stroke-dashoffset="283"/></svg>
+      <div class="pct"><b id="pctNum">0%</b><span>overall</span></div>
+    </div>
+  </div>
+</header>
+
+<div class="stats">
+  <div class="stat"><b id="stTasks">0 / 0</b>tasks done</div>
+  <div class="stat"><b id="stWeeks">0 / 26</b>weeks complete</div>
+  <div class="stat"><b id="stPhase">Bronze</b>current phase</div>
+  <div class="stat"><b id="stCerts">0 / 3</b>milestones earned</div>
+</div>
+
+<div class="grid" id="app"></div>
+
+<div class="toolbar">
+  <button class="btn" onclick="exportProgress()">Export progress</button>
+  <button class="btn" onclick="document.getElementById('importFile').click()">Import progress</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" onchange="importProgress(event)">
+  <button class="btn danger" onclick="resetAll()">Reset</button>
+  <span class="note">Progress saves automatically in this browser. Export a backup occasionally.</span>
+</div>
+</div>
+
+<script>
+const PHASES=[
+{id:"bronze",name:"Bronze — Foundations",color:"var(--bronze)",medal:"BRONZE",range:"Weeks 1–3",
+ goal:"Workspace fluency, the lakehouse mental model, SQL productivity, Python warm-up. <br><b>Platform:</b> Databricks Customer Academy (free) — 'Get Started with Databricks for Data Engineering' + Free Edition tutorials in docs.databricks.com.",
+ weeks:[
+ {t:"What Databricks actually is",tasks:[
+  ["learn","Lakehouse concept: warehouse vs lake vs lakehouse; why Delta Lake exists"],
+  ["do","Sign up for Free Edition; tour notebooks, SQL editor, catalog, jobs, compute"],
+  ["do","First notebook: run SQL against the samples catalog"],
+  ["do","Python warm-up: variables, lists, dicts, functions (20 min/day)"],
+  ["consult","Draft your 60-second lakehouse pitch; note positioning vs Snowflake / Synapse / BigQuery"]],
+  talk:"The lakehouse pitch: one open platform for all data and all workloads — no copies, no lock-in."},
+ {t:"Delta Lake fundamentals",tasks:[
+  ["learn","What the Delta transaction log does; ACID on object storage"],
+  ["do","Create Delta tables (CREATE TABLE, CTAS); DESCRIBE HISTORY; time travel with VERSION AS OF"],
+  ["do","Schema enforcement vs evolution; break it on purpose, then fix it"],
+  ["do","MERGE INTO upserts — in SQL first"],
+  ["do","Python: pandas basics — read a CSV, transform, inspect"],
+  ["consult","Write the 'why Delta' paragraph for a proposal"]],
+  talk:"Delta = ACID reliability on cheap storage, in an open format. Clients keep ownership of their data."},
+ {t:"PySpark on-ramp · Fundamentals badge",m:"Milestone",tasks:[
+  ["learn","DataFrame API: read, select, filter, groupBy, join; lazy evaluation (conceptual)"],
+  ["do","Redo Week 2's SQL tasks in PySpark; mix spark.sql() with Python"],
+  ["do","Mini-project: public CSV → clean → Delta table → query both ways"],
+  ["do","Earn the free Databricks Fundamentals accreditation"],
+  ["consult","The collaboration story: SQL analysts and Python engineers on one platform"]],
+  talk:"One platform, two languages: your analysts stay in SQL, your engineers in Python — same tables, same governance."}
+]},
+{id:"silver",name:"Silver — Data Engineering Core",color:"var(--silver)",medal:"SILVER",range:"Weeks 4–12",
+ goal:"Build real pipelines end to end; sit the Data Engineer Associate certification. <br><b>Platform:</b> Academy DE path — Lakeflow Connect (wk5), Spark Declarative Pipelines (wk7), Lakeflow Jobs (wk8), UC Governance (wk10). Cert prep: Derar Alhussein on Udemy + official practice exams. Time the exam to a Community Learning Festival for a 50% voucher.",
+ weeks:[
+ {t:"Medallion architecture",tasks:[
+  ["learn","Bronze/silver/gold layers; catalog and schema organization; managed vs external tables"],
+  ["do","Design and build a 3-layer pipeline on a sample dataset"],
+  ["consult","Sketch the medallion diagram you'll draw in every pitch"]],
+  talk:"Medallion is the answer to 'how do we bring order to our data swamp' — raw, refined, business-ready."},
+ {t:"Ingestion patterns",tasks:[
+  ["learn","Auto Loader (cloudFiles) concepts; COPY INTO; incremental vs full loads"],
+  ["do","Ingest files incrementally; trigger schema drift; inspect the rescued data column"],
+  ["consult","Build a one-slide ingestion options matrix for proposals"]],
+  talk:"'How does our data get in?' is the first client question — have the options matrix ready."},
+ {t:"Transformations at depth (Python focus week)",tasks:[
+  ["learn","Window functions, complex types (arrays, structs, JSON); why to avoid UDFs"],
+  ["do","Same transformations in SQL (QUALIFY, higher-order functions) and PySpark"],
+  ["do","Python: comprehensions, error handling, reusable functions"],
+  ["consult","Note one 'engineering rigor' proof point for client conversations"]],
+  talk:"Depth in transformations is what separates a demo from a production pipeline."},
+ {t:"Lakeflow / Delta Live Tables",tasks:[
+  ["learn","Declarative pipelines: streaming tables, materialized views, expectations"],
+  ["do","Build a DLT pipeline with data-quality expectations that fail bad rows"],
+  ["consult","Frame data quality as a sellable, quantifiable outcome"]],
+  talk:"Expectations turn data quality from a promise into a measurable SLA — that sells."},
+ {t:"Orchestration: Jobs & Workflows",m:"Checkpoint",tasks:[
+  ["learn","Multi-task jobs, dependencies, schedules, retries, alerts, parameters"],
+  ["do","Mini-project: fully scheduled medallion pipeline with quality checks"],
+  ["consult","Checkpoint: could you scope a basic data engineering engagement today?"]],
+  talk:"From here on, you can credibly scope a standard DE engagement — phases, effort, deliverables."},
+ {t:"Delta internals & optimization basics",tasks:[
+  ["learn","OPTIMIZE, liquid clustering vs Z-ORDER, VACUUM, file sizing, when NOT to partition"],
+  ["do","Benchmark a query before/after OPTIMIZE; enable change data feed and read it"],
+  ["consult","Why clients overspend — tuning as a services opportunity"]],
+  talk:"Most lakehouses are 30% slower and pricier than they should be. Tuning is a consulting product."},
+ {t:"Unity Catalog fundamentals",tasks:[
+  ["learn","Three-level namespace; grants and privileges; volumes; lineage and discovery"],
+  ["do","Organize your project into catalogs/schemas; apply grants; explore lineage"],
+  ["consult","Draft the governance story for a CDO: audit, lineage, least-privilege"]],
+  talk:"Governance isn't a feature list — it's the CDO's answer to the auditor. Tell it that way."},
+ {t:"Streaming foundations",tasks:[
+  ["learn","Structured Streaming: micro-batches, triggers, checkpoints, watermarks"],
+  ["do","Stream files into Delta with Auto Loader as a stream"],
+  ["consult","Batch vs streaming decision framework — most clients don't need real-time; say so credibly"]],
+  talk:"Talking a client OUT of streaming they don't need builds more trust than selling it."},
+ {t:"Certification sprint I",m:"Milestone",tasks:[
+  ["learn","Review weeks 4–11 notes; official practice exams; close gaps"],
+  ["do","Redo your two weakest labs"],
+  ["do","Sit the Data Engineer Associate exam 🎓"],
+  ["consult","Post the certification; write 3 lines on what you learned"]],
+  talk:"Associate cert = table stakes credibility. Now clients hear 'certified' before you say a word."}
+]},
+{id:"gold",name:"Gold — Advanced Engineering",color:"var(--gold)",medal:"GOLD",range:"Weeks 13–20",
+ goal:"Professional-grade depth: performance, governance, DevOps, FinOps — what architects get grilled on. <br><b>Platform:</b> Academy 'Advanced Data Engineering with Databricks' series (wks 13–17 incl. DevOps/Asset Bundles module); AI/BI Dashboards course (wk19); Professional cert prep on Udemy (wk20).",
+ weeks:[
+ {t:"Spark internals",tasks:[
+  ["learn","Jobs/stages/tasks, shuffles, Catalyst, AQE, broadcast joins, skew"],
+  ["do","Read the Spark UI and explain plans on your own pipelines"]],
+  talk:"Architects earn trust when they can explain WHY a job is slow, not just that it is."},
+ {t:"Performance tuning practice",tasks:[
+  ["learn","Photon: what it accelerates, what it costs"],
+  ["do","Deliberately write slow queries; fix them; record before/after numbers"],
+  ["consult","Keep the benchmark table — it's proposal evidence"]],
+  talk:"Numbers beat adjectives: '4x faster after tuning' is a slide; 'much faster' is noise."},
+ {t:"Advanced streaming",tasks:[
+  ["learn","Stateful ops, stream-stream joins, exactly-once semantics, foreachBatch"],
+  ["do","Build a stateful streaming aggregation with a watermark"]],
+  talk:"Exactly-once semantics is the phrase that ends the 'can we trust streaming?' debate."},
+ {t:"Unity Catalog advanced (design-level)",tasks:[
+  ["learn","Row filters, column masks, ABAC, Delta Sharing, system tables"],
+  ["do","Design exercise: write a governance design for a fictional bank (Free Edition can't do admin — design instead)"],
+  ["consult","Governance section of a mock proposal"]],
+  talk:"Fine-grained access control is where regulated-industry deals are won or lost."},
+ {t:"CI/CD & DevOps",tasks:[
+  ["learn","Databricks Asset Bundles, Git folders, dev/stage/prod promotion patterns"],
+  ["do","Put your project in Git; define a bundle; parameterize a pipeline"],
+  ["consult","The 'engineering maturity' slide: how you de-risk delivery"]],
+  talk:"CI/CD is how you answer 'what happens after your consultants leave?'"},
+ {t:"Cost optimization, FinOps & TCO",m:"Key week",tasks:[
+  ["learn","DBU model, serverless vs classic pricing, cluster policies, tagging, cost dashboards"],
+  ["do","Build a mock cost estimate for a fictional client (workloads → DBUs → monthly spend)"],
+  ["do","Build a 3-year TCO model (compute + storage + licenses + people + migration) vs Snowflake / Synapse / on-prem"],
+  ["consult","Practice the pricing conversation out loud; make the TCO comparison slide"]],
+  talk:"Whoever can size, price, and defend the 3-year TCO owns the room. This week is pure proposal power."},
+ {t:"SQL Warehouses & BI integration",tasks:[
+  ["learn","Warehouse sizing, Power BI / Tableau connectivity, Genie and AI/BI dashboards"],
+  ["do","Connect Power BI (or use dashboards) to your gold layer"],
+  ["consult","Bridge to your Power Platform practice — the combined-offering story"]],
+  talk:"Databricks + Power Platform is a differentiated Netscribes story only someone with both can tell."},
+ {t:"Certification sprint II",m:"Milestone",tasks:[
+  ["learn","Data Engineer Professional practice exams; gap review"],
+  ["do","Sit the Professional exam (or consciously defer to week 26) 🎓"]],
+  talk:"Professional cert says 'depth', not just familiarity. Rare enough to be a differentiator."}
+]},
+{id:"arch",name:"Architect",color:"var(--arch)",medal:"ARCH",range:"Weeks 21–26",
+ goal:"Design end-to-end solutions, defend them under questioning, and write the proposal yourself. <br><b>Platform:</b> Academy Lakehouse Architecture path + platform architect accreditations (Azure/AWS); Microsoft Learn Azure Databricks modules; Lakebridge via github.com/databrickslabs/lakebridge; reference architectures on databricks.com.",
+ weeks:[
+ {t:"Reference architectures",tasks:[
+  ["learn","Study Databricks reference architectures (Azure & AWS)"],
+  ["do","Redraw three of them from memory; note workspace topology and DR patterns"],
+  ["consult","Which reference architecture fits which client archetype?"]],
+  talk:"Architects don't invent from scratch — they adapt reference patterns and explain the deltas."},
+ {t:"Security & network architecture",tasks:[
+  ["learn","Private connectivity, encryption, secrets, service principals, IP access lists — as patterns"],
+  ["do","Write the security section of a mock proposal"]],
+  talk:"Security architecture is usually the section that stalls deals — being fluent here accelerates them."},
+ {t:"Migration patterns & Lakebridge",tasks:[
+  ["learn","Warehouse → lakehouse playbooks: Synapse, Teradata, Hadoop; phasing, risks, effort drivers"],
+  ["learn","Lakebridge: assessment/profiling, automated code conversion, reconciliation"],
+  ["do","Install Lakebridge; run the analyzer on sample legacy SQL"],
+  ["do","Produce a migration approach slide + effort estimate with Lakebridge as an explicit workstream"]],
+  talk:"Migrations are where the big engagements live — and Lakebridge is how you make the conversion effort concrete instead of hand-wavy."},
+ {t:"AI/ML on the lakehouse (architect's view)",tasks:[
+  ["learn","MLflow, Model Serving, Vector Search, Mosaic AI — enough to scope, not build"],
+  ["consult","The GenAI-on-your-data pitch, honestly caveated"]],
+  talk:"'Your data is your moat; the lakehouse is where GenAI meets it safely.' Caveat honestly — it lands better."},
+ {t:"Capstone: full solution design",m:"Capstone",tasks:[
+  ["do","Fictional client: current state → target architecture → migration plan → governance → cost estimate"],
+  ["do","Build the actual proposal deck"],
+  ["consult","Present it to a colleague (or to Claude) and defend it under questioning"]],
+  talk:"If you can defend the capstone under hostile questioning, you can defend it in a client room."},
+ {t:"Consolidation & positioning",m:"Milestone",tasks:[
+  ["learn","Free Academy platform-architect courses (Azure/AWS)"],
+  ["do","Update LinkedIn and CV"],
+  ["consult","Write one thought-leadership post from the journey 🏆"]],
+  talk:"The journey itself is content — 'zero to architect in 26 weeks' is a post series clients will read."}
+]}];
+
+const KEY="dbx_z2a_v1";
+let state={};
+try{state=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){state={}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+
+let wkCounter=0;
+const app=document.getElementById("app");
+PHASES.forEach((ph,pi)=>{
+  const medCell=document.createElement("div");medCell.className="med-cell";
+  medCell.innerHTML=`<div class="medal dim" id="medal-${ph.id}" style="background:${ph.color}"><span>${ph.medal}</span></div><div class="med-line"></div>`;
+  const body=document.createElement("div");body.className="phase-body";
+  body.innerHTML=`<div class="phase-head"><h2>${ph.name}</h2><span class="range">${ph.range}</span>
+    <div class="pbar"><i id="pbar-${ph.id}" style="background:${ph.color}"></i></div></div>
+    <div class="phase-goal">${ph.goal}</div>`;
+  ph.weeks.forEach(w=>{
+    wkCounter++;const wn=wkCounter;
+    const card=document.createElement("div");card.className="week";card.id="wk-"+wn;
+    let tasksHtml=w.tasks.map((t,ti)=>{
+      const id=`t-${wn}-${ti}`;const ck=state[id]?"checked":"";
+      return `<div class="task ${ck?'checked':''}" id="row-${id}">
+        <input type="checkbox" id="${id}" ${ck} onchange="toggle('${id}')">
+        <span class="tag ${t[0]}">${t[0]}</span>
+        <label for="${id}">${t[1]}</label></div>`;
+    }).join("");
+    card.innerHTML=`<div class="wk-head" tabindex="0" role="button" aria-expanded="false" onclick="this.parentElement.classList.toggle('open')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.parentElement.classList.toggle('open')}">
+      <span class="wk-num">W${String(wn).padStart(2,"0")}</span>
+      <span class="wk-title">${w.t}</span>
+      ${w.m?`<span class="milestone-tag">${w.m}</span>`:""}
+      <span class="wk-mini" id="mini-${wn}"></span><span class="wk-chev">▶</span></div>
+      <div class="wk-body">${tasksHtml}
+      <div class="talk"><b>Proposal-ready line</b>${w.talk}</div></div>`;
+    card.dataset.phase=ph.id;card.dataset.count=w.tasks.length;card.dataset.wn=wn;
+    body.appendChild(card);
+  });
+  app.appendChild(medCell);app.appendChild(body);
+});
+
+const TOTAL_WEEKS=wkCounter;
+function toggle(id){
+  state[id]=!state[id];if(!state[id])delete state[id];
+  document.getElementById("row-"+id).classList.toggle("checked",!!state[id]);
+  save();refresh();
+}
+function refresh(){
+  let total=0,done=0,weeksDone=0,milestonesDone=0,currentPhase="Bronze";
+  const phaseNames={bronze:"Bronze",silver:"Silver",gold:"Gold",arch:"Architect"};
+  const phaseStats={};
+  document.querySelectorAll(".week").forEach(card=>{
+    const wn=card.dataset.wn,cnt=+card.dataset.count,ph=card.dataset.phase;
+    let d=0;for(let i=0;i<cnt;i++)if(state[`t-${wn}-${i}`])d++;
+    total+=cnt;done+=d;
+    phaseStats[ph]=phaseStats[ph]||{t:0,d:0};phaseStats[ph].t+=cnt;phaseStats[ph].d+=d;
+    document.getElementById("mini-"+wn).textContent=`${d}/${cnt}`;
+    const complete=d===cnt;card.classList.toggle("done",complete);
+    if(complete){weeksDone++;if(card.querySelector(".milestone-tag")&&card.querySelector(".milestone-tag").textContent==="Milestone")milestonesDone++;}
+  });
+  PHASES.forEach(ph=>{
+    const s=phaseStats[ph.id],pct=s?Math.round(s.d/s.t*100):0;
+    document.getElementById("pbar-"+ph.id).style.width=pct+"%";
+    document.getElementById("medal-"+ph.id).classList.toggle("dim",pct<100);
+    if(s&&s.d>0&&s.d<s.t)currentPhase=phaseNames[ph.id];
+    if(s&&s.d===s.t){const idx=PHASES.indexOf(ph);if(idx<PHASES.length-1)currentPhase=phaseNames[PHASES[idx+1].id];}
+  });
+  const pct=total?Math.round(done/total*100):0;
+  document.getElementById("pctNum").textContent=pct+"%";
+  document.getElementById("ringFg").style.strokeDashoffset=283-(283*pct/100);
+  document.getElementById("stTasks").textContent=`${done} / ${total}`;
+  document.getElementById("stWeeks").textContent=`${weeksDone} / ${TOTAL_WEEKS}`;
+  document.getElementById("stPhase").textContent=currentPhase;
+  document.getElementById("stCerts").textContent=`${Math.min(milestonesDone,3)} / 3`;
+}
+function exportProgress(){
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="databricks_progress_"+new Date().toISOString().slice(0,10)+".json";a.click();
+}
+function importProgress(ev){
+  const f=ev.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{try{state=JSON.parse(r.result);save();location.reload();}catch(e){alert("That file couldn't be read as progress data.")}};
+  r.readAsText(f);
+}
+function resetAll(){
+  if(confirm("Clear all progress? Export a backup first if you want one.")){state={};save();location.reload();}
+}
+refresh();
+// open the first incomplete week
+const firstOpen=[...document.querySelectorAll(".week")].find(c=>!c.classList.contains("done"));
+if(firstOpen)firstOpen.classList.add("open");
+</script>
+</body>
+</html>
